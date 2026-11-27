@@ -92,9 +92,11 @@ uint32_t line[320] = {
 void setup() {
   Serial.begin(9600);
 
-  // initialize SX1278 with default settings
+  // initialize SX1278 at 434 MHz
   Serial.print(F("[SX1278] Initializing ... "));
-  int state = radio.beginFSK();
+  ConfigFSK_t config;
+  config.frequency = RADIOLIB_UNIT_MEGA(434);
+  int state = radio.beginFSK(config);
   if (state == RADIOLIB_ERR_NONE) {
     Serial.println(F("success!"));
   } else {
@@ -105,13 +107,13 @@ void setup() {
 
   // when using one of the non-LoRa modules for SSTV
   // (RF69, SX1231 etc.), use the basic begin() method
-  // int state = radio.begin();
+  // int state = radio.begin(config);
 
   // initialize SSTV client
   Serial.print(F("[SSTV] Initializing ... "));
   // 0 Hz tone frequency:         434.0 MHz
   // SSTV mode:                   Wrasse (SC2-180)
-  state = sstv.begin(434.0, Wrasse);
+  state = sstv.begin(RADIOLIB_UNIT_MEGA(434), Wrasse);
   if(state == RADIOLIB_ERR_NONE) {
     Serial.println(F("success!"));
   } else {

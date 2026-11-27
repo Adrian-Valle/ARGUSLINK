@@ -5,10 +5,11 @@ SX1231::SX1231(Module* mod) : RF69(mod) {
 
 }
 
-int16_t SX1231::begin(float freq, float br, float freqDev, float rxBw, int8_t power, uint8_t preambleLen) {
+int16_t SX1231::begin(const ConfigFSK_t& cfg) {
   // set module properties
   Module* mod = this->getMod();
-  mod->init();
+  int16_t state = mod->init();
+  RADIOLIB_ASSERT(state);
   mod->hal->pinMode(mod->getIrq(), mod->hal->GpioModeInput);
   mod->hal->pinMode(mod->getRst(), mod->hal->GpioModeOutput);
 
@@ -32,51 +33,50 @@ int16_t SX1231::begin(float freq, float br, float freqDev, float rxBw, int8_t po
 
   if(!flagFound) {
     RADIOLIB_DEBUG_BASIC_PRINTLN("No SX1231 found!");
-    mod->term();
+    state = mod->term();
+    RADIOLIB_ASSERT(state);
     return(RADIOLIB_ERR_CHIP_NOT_FOUND);
   }
   RADIOLIB_DEBUG_BASIC_PRINTLN("M\tSX1231");
 
   // configure settings not accessible by API
-  int16_t state = config();
+  state = this->config();
   RADIOLIB_ASSERT(state);
   RADIOLIB_DEBUG_BASIC_PRINTLN("M\tRF69");
 
   // configure publicly accessible settings
-  state = setFrequency(freq);
+  state = setFrequency(cfg.frequency);
   RADIOLIB_ASSERT(state);
 
   // configure bitrate
-  this->rxBandwidth = 125.0;
-  state = setBitRate(br);
+  this->rxBandwidth = RADIOLIB_RF69_DEFAULT_RXBW;
+  state = setBitRate(cfg.bitRate);
   RADIOLIB_ASSERT(state);
 
   // configure default RX bandwidth
-  state = setRxBandwidth(rxBw);
+  state = setRxBandwidth(cfg.receiverBandwidth);
   RADIOLIB_ASSERT(state);
 
   // configure default frequency deviation
-  state = setFrequencyDeviation(freqDev);
+  state = setFrequencyDeviation(cfg.frequencyDeviation);
   RADIOLIB_ASSERT(state);
 
   // configure default TX output power
-  state = setOutputPower(power);
+  state = setOutputPower(cfg.power);
   RADIOLIB_ASSERT(state);
 
   // configure default preamble length
-  state = setPreambleLength(preambleLen);
+  state = setPreambleLength(cfg.preambleLength);
   RADIOLIB_ASSERT(state);
 
-  // default sync word values 0x2D01 is the same as the default in LowPowerLab RFM69 library
-  uint8_t syncWord[] = {0x2D, 0x01};
-  state = setSyncWord(syncWord, 2);
+  // set default sync word
+  uint8_t syncWord[] = RADIOLIB_RF69_DEFAULT_SW;
+  state = setSyncWord(syncWord, sizeof(syncWord));
   RADIOLIB_ASSERT(state);
 
   // set default packet length mode
   state = variablePacketLengthMode();
-  if (state != RADIOLIB_ERR_NONE) {
-    return(state);
-  }
+  RADIOLIB_ASSERT(state);
 
   // SX123x V2a only
   if(this->chipRevision == RADIOLIB_SX123X_CHIP_REVISION_2_A) {

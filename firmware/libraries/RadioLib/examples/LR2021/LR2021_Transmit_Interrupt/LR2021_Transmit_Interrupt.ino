@@ -54,14 +54,21 @@ void setFlag(void) {
 void setup() {
   Serial.begin(9600);
 
+  // before calling begin(), correct crystal has to be selected
+  // some LR2021 have a TCXO which needs 1.6V reference
+  // set to 0 if your radio has an XTAL
+  radio.tcxoVoltage = RadioLibTCXOVoltage_t::Voltage1V6;
+
   // LR2021 allows to use any DIO pin as the interrupt
   // as an example, we set DIO10 to be the IRQ
   // this has to be done prior to calling begin()!
   radio.irqDioNum = 10;
 
-  // initialize LR2021 with default settings
+  // initialize LR2021 at 434 MHz
   Serial.print(F("[LR2021] Initializing ... "));
-  int state = radio.begin();
+  ConfigLoRa_t config;
+  config.frequency = RADIOLIB_UNIT_MEGA(434);
+  int state = radio.begin(config);
   if (state == RADIOLIB_ERR_NONE) {
     Serial.println(F("success!"));
   } else {
@@ -72,7 +79,7 @@ void setup() {
 
   // set the function that will be called
   // when packet transmission is finished
-  radio.setPacketSentAction(setFlag);
+  radio.setIrqAction(setFlag);
 
   // start transmitting the first packet
   Serial.print(F("[LR2021] Sending first packet ... "));

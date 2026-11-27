@@ -58,7 +58,19 @@ void setup() {
   // initialize LR2021 OOK modem at 1090 MHz,
   // 2 Mbps bit rate and receiver bandwidth 3076 kHz
   Serial.print(F("[LR2021] Initializing ... "));
-  int state = radio.beginOOK(1090, 2000, 3076);
+  ConfigOOK_t config;
+  config.frequency = RADIOLIB_UNIT_MEGA(1090);
+  config.bitRate = RADIOLIB_UNIT_MEGA(2);
+  config.receiverBandwidth = RADIOLIB_UNIT_KILO(3076);
+  int state = radio.beginOOK(config);
+  // for C++14 and newer, you can use initializer lists
+  /*
+  int state = radio.beginOOK({
+    .frequency = RADIOLIB_UNIT_MEGA(1090), 
+    .bitRate = RADIOLIB_UNIT_MEGA(2), 
+    .receiverBandwidth = RADIOLIB_UNIT_KILO(3076)
+  });
+  */
 
   if(state == RADIOLIB_ERR_NONE) {
     Serial.println(F("success!"));
@@ -117,7 +129,7 @@ void setup() {
 
   // set the function that will be called
   // when new packet is received
-  radio.setPacketReceivedAction(setFlag);
+  radio.setIrqAction(setFlag);
 
   // start listening for LoRa packets
   Serial.print(F("[LR2021] Starting to listen ... "));

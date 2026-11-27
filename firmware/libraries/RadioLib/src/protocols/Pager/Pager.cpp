@@ -30,16 +30,21 @@ PagerClient::PagerClient(PhysicalLayer* phy) {
   #if !RADIOLIB_EXCLUDE_DIRECT_RECEIVE
   readBitInstance = phyLayer;
   #endif
+
+  // create a static instance of the BCH encoder
+  // this way it will only get built when Pager is built
+  static RadioLibBCH RadioLibBCHInstance;
+  this->bchCoder = &RadioLibBCHInstance;
 }
 
-int16_t PagerClient::begin(float base, uint16_t speed, bool invert, uint16_t shift) {
+int16_t PagerClient::begin(uint32_t base, uint16_t speed, bool invert, uint16_t shift) {
   // calculate duration of 1 bit in us
   dataRate = (float)speed/1000.0f;
   bitDuration = (RadioLibTime_t)1000000/speed;
 
   // calculate 24-bit frequency
   baseFreq = base;
-  baseFreqRaw = (baseFreq * 1000000.0f) / phyLayer->freqStep;
+  baseFreqRaw = baseFreq / phyLayer->freqStep;
 
   // calculate module carrier frequency resolution
   uint16_t step = round(phyLayer->freqStep);
@@ -50,7 +55,7 @@ int16_t PagerClient::begin(float base, uint16_t speed, bool invert, uint16_t shi
   inv = invert;
 
   // initialize BCH encoder
-  RadioLibBCHInstance.begin(RADIOLIB_PAGER_BCH_N, RADIOLIB_PAGER_BCH_K, RADIOLIB_PAGER_BCH_PRIMITIVE_POLY);
+  this->bchCoder->begin(RADIOLIB_PAGER_BCH_N, RADIOLIB_PAGER_BCH_K, RADIOLIB_PAGER_BCH_PRIMITIVE_POLY);
 
   // configure for direct mode
   return(phyLayer->startDirect());
@@ -153,7 +158,7 @@ int16_t PagerClient::transmit(const uint8_t* data, size_t len, uint32_t addr, ui
   }
 
   // write address code word
-  msg[RADIOLIB_PAGER_PREAMBLE_LENGTH + 1 + framePos] = RadioLibBCHInstance.encode(frameAddr);
+  msg[RADIOLIB_PAGER_PREAMBLE_LENGTH + 1 + framePos] = this->bchCoder->encode(frameAddr);
 
   // write the data as 20-bit code blocks
   if(len > 0) {
@@ -220,7 +225,7 @@ int16_t PagerClient::transmit(const uint8_t* data, size_t len, uint32_t addr, ui
       remBits = RADIOLIB_PAGER_FUNC_BITS_POS - symbolPos - symbolLength;
 
       // do the FEC
-      msg[blockPos] = RadioLibBCHInstance.encode(msg[blockPos]);
+      msg[blockPos] = this->bchCoder->encode(msg[blockPos]);
     }
   }
 
@@ -342,10 +347,14 @@ int16_t PagerClient::readData(String& str, size_t len, uint32_t* addr) {
 #endif
 
 int16_t PagerClient::readData(uint8_t* data, size_t* len, uint32_t* addr) {
+  RADIOLIB_ASSERT_PTR(data);
+  RADIOLIB_ASSERT_PTR(len);
+
   // find the correct address
   bool match = false;
   uint8_t framePos = 0;
   uint8_t symbolLength = 0;
+  size_t maxLen = *len;
   while(!match && phyLayer->available()) {
     uint32_t cw = read();
     framePos++;
@@ -431,6 +440,9 @@ int16_t PagerClient::readData(uint8_t* data, size_t* len, uint32_t* addr) {
       if(symbolLength == 4) {
         symbol = decodeBCD(symbol);
       }
+
+      // check there is still some space left in the output buffer and if so, pass the data
+      if(decodedBytes >= maxLen) { break; }
       data[decodedBytes++] = symbol;
 
       // adjust the bit position of the next message symbol
@@ -449,6 +461,9 @@ int16_t PagerClient::readData(uint8_t* data, size_t* len, uint32_t* addr) {
       if(symbolLength == 4) {
         symbol = decodeBCD(symbol);
       }
+      
+      // check there is still some space left in the output buffer and if so, pass the data
+      if(decodedBytes >= maxLen) { break; }
       data[decodedBytes++] = symbol;
 
       // now calculate if the next symbol is overflowing to the following code word

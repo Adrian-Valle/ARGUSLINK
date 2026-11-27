@@ -56,9 +56,16 @@ void setFlag(void) {
 void setup() {
   Serial.begin(9600);
 
-  // initialize SX1262 with default settings
+  // before calling begin(), correct crystal has to be selected
+  // most SX126x have a TCXO which needs 1.6V reference
+  // set to 0 if your radio has an XTAL
+  radio.tcxoVoltage = RadioLibTCXOVoltage_t::Voltage1V6;
+
+  // initialize SX1262 at 434 MHz
   Serial.print(F("[SX1262] Initializing ... "));
-  int state = radio.begin();
+  ConfigLoRa_t config;
+  config.frequency = RADIOLIB_UNIT_MEGA(434);
+  int state = radio.begin(config);
   if (state == RADIOLIB_ERR_NONE) {
     Serial.println(F("success!"));
   } else {
@@ -69,7 +76,7 @@ void setup() {
 
   // set the function that will be called
   // when LoRa packet or timeout is detected
-  radio.setDio1Action(setFlag);
+  radio.setIrqAction(setFlag);
 
   // start scanning the channel
   Serial.print(F("[SX1262] Starting scan for LoRa preamble ... "));

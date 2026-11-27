@@ -44,9 +44,11 @@ Radio radio3 = new RadioModule();
 void setup() {
   Serial.begin(9600);
 
-  // initialize Si4432 with default settings
+  // initialize Si4432 at 434 MHz
   Serial.print(F("[Si4432] Initializing ... "));
-  int state = radio1.begin();
+  ConfigFSK_t config1;
+  config1.frequency = RADIOLIB_UNIT_MEGA(434);
+  int state = radio1.begin(config1);
   if (state == RADIOLIB_ERR_NONE) {
     Serial.println(F("success!"));
   } else {
@@ -63,7 +65,26 @@ void setup() {
   // Rx bandwidth:                335.5 kHz
   // output power:                17 dBm
   // preamble length:             32 bits
-  state = radio2.begin(868.0, 200.0, 60.0, 335.5, 17, 32);
+  #if (__cplusplus < 201402L)
+    ConfigFSK_t config2;
+    config2.frequency = RADIOLIB_UNIT_MEGA(868);
+    config2.bitRate = RADIOLIB_UNIT_KILO(200);
+    config2.frequencyDeviation = RADIOLIB_UNIT_KILO(60);
+    config2.receiverBandwidth = RADIOLIB_UNIT_KILO(335);
+    config2.power = 17;
+    config2.preambleLength = 32;
+    state = radio2.begin(config2);
+  #else
+    // with C++14 or newer, you can use named argument lists
+    state = radio2.begin({
+      .frequency = RADIOLIB_UNIT_MEGA(868),
+      .bitRate = RADIOLIB_UNIT_KILO(300),
+      .frequencyDeviation = RADIOLIB_UNIT_KILO(60),
+      .receiverBandwidth = RADIOLIB_UNIT_KILO(335),
+      .power = 17,
+      .preambleLength = 32
+    });
+  #endif
   if (state == RADIOLIB_ERR_NONE) {
     Serial.println(F("success!"));
   } else {
@@ -76,13 +97,13 @@ void setup() {
   // and check if the configuration was changed successfully
 
   // set carrier frequency to 433.5 MHz
-  if (radio1.setFrequency(433.5) == RADIOLIB_ERR_INVALID_FREQUENCY) {
+  if (radio1.setFrequency(RADIOLIB_UNIT_MEGA(433)) == RADIOLIB_ERR_INVALID_FREQUENCY) {
     Serial.println(F("[Si4432] Selected frequency is invalid for this module!"));
     while (true) { delay(10); }
   }
 
   // set bit rate to 100.0 kbps
-  state = radio1.setBitRate(100.0);
+  state = radio1.setBitRate(RADIOLIB_UNIT_KILO(100));
   if (state == RADIOLIB_ERR_INVALID_BIT_RATE) {
     Serial.println(F("[Si4432] Selected bit rate is invalid for this module!"));
     while (true) { delay(10); }
@@ -93,14 +114,14 @@ void setup() {
   }
 
   // set receiver bandwidth to 284.8 kHz
-  state = radio1.setRxBandwidth(284.8);
+  state = radio1.setRxBandwidth(284800);
   if (state == RADIOLIB_ERR_INVALID_RX_BANDWIDTH) {
     Serial.println(F("[Si4432] Selected receiver bandwidth is invalid for this module!"));
     while (true) { delay(10); }
   }
 
   // set frequency deviation to 10.0 kHz
-  if (radio1.setFrequencyDeviation(10.0) == RADIOLIB_ERR_INVALID_FREQUENCY_DEVIATION) {
+  if (radio1.setFrequencyDeviation(RADIOLIB_UNIT_KILO(10)) == RADIOLIB_ERR_INVALID_FREQUENCY_DEVIATION) {
     Serial.println(F("[Si4432] Selected frequency deviation is invalid for this module!"));
     while (true) { delay(10); }
   }

@@ -68,9 +68,11 @@ void setup() {
   // Serial port speed must be high enough for this example
   Serial.begin(115200);
 
-  // initialize SX1278 with default settings
+  // initialize SX1278 at 434 MHz
   Serial.print(F("[SX1278] Initializing ... "));
-  int state = radio.begin();
+  ConfigLoRa_t config;
+  config.frequency = RADIOLIB_UNIT_MEGA(434);
+  int state = radio.begin(config);
   if (state == RADIOLIB_ERR_NONE) {
     Serial.println(F("success!"));
   } else {
@@ -81,6 +83,8 @@ void setup() {
 
   // set the function that will be called
   // when LoRa preamble is not detected within CAD timeout period
+  // NOTE: these are not using "setIrqAction()" because we need to specify
+  //       different DIOx pins for different actions
   radio.setDio0Action(setFlagTimeout, RISING);
 
   // set the function that will be called

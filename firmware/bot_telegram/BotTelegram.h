@@ -1,3 +1,10 @@
+// ============================================================================
+// BotTelegram.h — Definiciones de alarmas, caché de sensores y clase bot
+// Enfoque 2.º DAM: Usa arrays estáticos con tamaño máximo (MAX_ALARMAS y
+// MAX_SENSORES_CACHE) para mantener el consumo de memoria controlado y
+// cachear metadatos de sensores evitando llamadas HTTP repetidas.
+// ============================================================================
+
 #ifndef BOT_TELEGRAM_H
 #define BOT_TELEGRAM_H
 
@@ -6,6 +13,7 @@
 #include <ArduinoHttpClient.h>
 #include <ArduinoJson.h>
 
+// Define una condición de alerta para un sensor concreto
 struct DefAlarma {
   const char* sensorId;
   float       umbral;
@@ -13,8 +21,19 @@ struct DefAlarma {
   const char* descripcion;
 };
 
+// Datos descriptivos del sensor (nombre, unidad y zona) obtenidos de /sensors
+struct MetaSensor {
+  String id;
+  String name;
+  String unit;
+  String location;
+};
+
 class BotTelegram {
 public:
+  static constexpr int MAX_ALARMAS = 16;
+  static constexpr int MAX_SENSORES_CACHE = 12;
+
   BotTelegram(const char* wifiSsid, const char* wifiPass,
               const char* fbHost, const char* fbApiKey,
               const char* fbEmail, const char* fbPassword,
@@ -22,8 +41,8 @@ public:
               const DefAlarma* alarmas, int numAlarmas,
               unsigned long reportInterval,
               unsigned long alarmCheckInterval,
-              unsigned long alarmCooldown);
-  ~BotTelegram();
+              unsigned long alarmCooldown,
+              long utcOffsetSeconds = 3600L);
 
   void begin();
   void actualizar();
@@ -40,11 +59,16 @@ private:
 
   const DefAlarma* _alarmas;
   int _numAlarmas;
-  unsigned long* _alarmaUltimaAlerta;
+  unsigned long _alarmaUltimaAlerta[MAX_ALARMAS]; // Momento en que saltó cada alarma
+
+  MetaSensor _cacheSensores[MAX_SENSORES_CACHE];
+  int _numCacheSensores;
+  unsigned long _ultimaActualizacionMeta;
 
   unsigned long _reportInterval;
   unsigned long _alarmCheckInterval;
   unsigned long _alarmCooldown;
+  long _utcOffsetSeconds;
 
   String _fbIdToken;
   String _fbRefreshToken;
@@ -56,14 +80,17 @@ private:
   static String authField(const String& json, const String& key);
   static String iconoSensor(const String& sid, const String& name);
   static String escaparHtml(const String& texto);
-  static String formatTs(long long tsMs);
+  static String escaparJson(const String& texto);
   static String formatValor(float val);
+  String formatTs(long long tsMs) const;
 
   bool signIn();
   bool renovarToken();
   bool ensureToken();
   String fbGet(const String& path);
   bool tgSend(const String& texto);
+  bool actualizarMetadatosSensores(const JsonObject& sensObj);
+  bool obtenerMetaSensor(const String& sid, MetaSensor& metaOut);
   bool leerSensores(String& mensajeOut);
   void comprobarAlarmas();
   bool verificarWiFi();

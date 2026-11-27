@@ -47,13 +47,15 @@ MorseClient morse(&radio);
 void setup() {
   Serial.begin(9600);
 
-  // initialize SX1278 with default settings
+  // initialize SX1278 at 434 MHz
   Serial.print(F("[SX1278] Initializing ... "));
-  int state = radio.beginFSK();
+  ConfigFSK_t config;
+  config.frequency = RADIOLIB_UNIT_MEGA(434);
+  int state = radio.beginFSK(config);
 
-  // when using one of the non-LoRa modules for Morse code
+  // when using one of the non-LoRa modules for RTTY
   // (RF69, CC1101, Si4432 etc.), use the basic begin() method
-  // int state = radio.begin();
+  // int state = radio.begin(config);
 
   if(state == RADIOLIB_ERR_NONE) {
     Serial.println(F("success!"));
@@ -67,7 +69,7 @@ void setup() {
   Serial.print(F("[Morse] Initializing ... "));
   // carrier wave frequency:      434.0 MHz
   // speed:                       20 words per minute
-  state = morse.begin(434.0);
+  state = morse.begin(RADIOLIB_UNIT_MEGA(434));
   if(state == RADIOLIB_ERR_NONE) {
     Serial.println(F("success!"));
   } else {
