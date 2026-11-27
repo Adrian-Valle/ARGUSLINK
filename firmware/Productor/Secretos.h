@@ -11,4 +11,8 @@ static const char SECRET_FB_API_KEY[]  = "AIzaSyCaFxyDqldwG48IqOrjmZjqxH6THaFqA9
 static const char SECRET_FB_EMAIL[]    = "arguslink10@gmail.com";
 static const char SECRET_FB_PASSWORD[] = "avelino2000";
 
+// Telegram Bot
+static const char SECRET_TG_TOKEN[]    = "8657938432:AAFL7-CWTtmCs5DF7ndOdf-Sv_5wiOa2i6s";
+static const char SECRET_TG_CHAT_ID[]  = "-1003734937541";
+
 #endif

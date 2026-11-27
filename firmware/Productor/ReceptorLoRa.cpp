@@ -41,13 +41,15 @@ void ReceptorLoRa::iniciarRecepcion() {
 }
 
 PaqueteSensor ReceptorLoRa::parsear(const String& raw) {
-  PaqueteSensor pkt = {false, "", 0.0f, 0.0f, 0.0f, 0.0f};
+  PaqueteSensor pkt = {false, "", 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
 
   int p1 = raw.indexOf('|');
   int p2 = raw.indexOf('|', p1 + 1);
   int p3 = raw.indexOf('|', p2 + 1);
   int p4 = raw.indexOf('|', p3 + 1);
-  if (p4 == -1) {
+  int p5 = raw.indexOf('|', p4 + 1);
+  int p6 = raw.indexOf('|', p5 + 1);
+  if (p6 == -1) {
     Serial.println(F("Datos LoRa corruptos"));
     return pkt;
   }
@@ -56,7 +58,9 @@ PaqueteSensor ReceptorLoRa::parsear(const String& raw) {
   pkt.temp = raw.substring(p1 + 1, p2).toFloat();
   pkt.pres = raw.substring(p2 + 1, p3).toFloat();
   pkt.hum = raw.substring(p3 + 1, p4).toFloat();
-  pkt.gas = raw.substring(p4 + 1).toFloat();
+  pkt.calidadAirePct = raw.substring(p4 + 1, p5).toFloat();
+  pkt.coPct = raw.substring(p5 + 1, p6).toFloat();
+  pkt.sensacionTermica = raw.substring(p6 + 1).toFloat();
   pkt.valido = true;
   return pkt;
 }

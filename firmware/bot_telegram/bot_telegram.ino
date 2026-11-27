@@ -15,11 +15,15 @@ static const unsigned long ALARM_COOLDOWN       = 600000UL;  // 10 minutos
 //  superarUmbral = false -> alerta si valor < umbral
 // ============================================================
 static const DefAlarma ALARMAS[] = {
-  { "temp_01",  25.0f, true,  "Temperatura ALTA"  },
-  { "temp_01",  10.0f, false, "Temperatura BAJA"  },
-  { "hum_01",   90.0f, true,  "Humedad ALTA"      },
-  { "hum_01",   20.0f, false, "Humedad BAJA"      },
-  { "gas_01",  700.0f, true,  "Calidad aire MALA" },
+  { "temp_01", 25.0f,  true,  "Temperatura ALTA"        },
+  { "temp_01", 10.0f,  false, "Temperatura BAJA"        },
+  { "hum_01",  90.0f,  true,  "Humedad ALTA"            },
+  { "hum_01",  20.0f,  false, "Humedad BAJA"            },
+  { "gas_01",  40.0f,  false, "Calidad de aire BAJA"    },
+  { "gas_01",  99.0f,  true,  "Calidad de aire MUY ALTA"},
+  { "co_01",   0.005f, true,  "Presencia de CO ALTA"    },
+  { "co_01",   0.0f,   false, "Presencia de CO BAJA"    },
+  { "heat_01", 30.0f,  true,  "Sensacion termica ALTA"  },
 };
 static const int N_ALARMAS = sizeof(ALARMAS) / sizeof(ALARMAS[0]);
 

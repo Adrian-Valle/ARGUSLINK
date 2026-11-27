@@ -74,12 +74,12 @@ bool SubidaFirebase::autenticar() {
   return false;
 }
 
-bool SubidaFirebase::enviarValor(const String& sensorId, float valor, const String& location) {
+bool SubidaFirebase::enviarValor(const String& sensorId, float valor, const String& location, int decimales) {
   HttpClient fb(_sslClient, _fbHost, 443);
   fb.setHttpResponseTimeout(5000);
 
   String path = "/readings/" + sensorId + ".json?auth=" + _idToken;
-  String body = "{\"value\":" + String(valor, 2) +
+  String body = "{\"value\":" + String(valor, decimales) +
                 ",\"ts\":{\".sv\":\"timestamp\"},\"location\":\"" + location + "\"}";
 
   Serial.print(F("Subiendo "));
@@ -110,13 +110,17 @@ bool SubidaFirebase::subirLecturaCompleta(const PaqueteSensor& pkt) {
     }
   }
 
-  enviarValor("temp_01", pkt.temp, pkt.location);
+  enviarValor("temp_01", pkt.temp, pkt.location, 2);
   delay(300);
-  enviarValor("pres_01", pkt.pres, pkt.location);
+  enviarValor("pres_01", pkt.pres, pkt.location, 2);
   delay(300);
-  enviarValor("hum_01", pkt.hum, pkt.location);
+  enviarValor("hum_01", pkt.hum, pkt.location, 2);
   delay(300);
-  enviarValor("gas_01", pkt.gas, pkt.location);
+  enviarValor("gas_01", pkt.calidadAirePct, pkt.location, 2);
+  delay(300);
+  enviarValor("co_01", pkt.coPct, pkt.location, 4);
+  delay(300);
+  enviarValor("heat_01", pkt.sensacionTermica, pkt.location, 2);
 
   Serial.println(F(">>> CICLO COMPLETADO"));
   delay(500);

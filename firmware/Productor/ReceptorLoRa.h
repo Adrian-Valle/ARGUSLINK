@@ -10,7 +10,9 @@ struct PaqueteSensor {
   float temp;
   float pres;
   float hum;
-  float gas;
+  float calidadAirePct;
+  float coPct;
+  float sensacionTermica;
 };
 
 class ReceptorLoRa {

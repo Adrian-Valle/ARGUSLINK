@@ -28,7 +28,7 @@ private:
   static String extraerCampoJson(const String& json, const String& key);
   bool conectarWiFi();
   bool autenticar();
-  bool enviarValor(const String& sensorId, float valor, const String& location);
+  bool enviarValor(const String& sensorId, float valor, const String& location, int decimales = 2);
 };
 
 #endif

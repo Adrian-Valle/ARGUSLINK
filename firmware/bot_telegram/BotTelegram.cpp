@@ -1,4 +1,5 @@
 #include "BotTelegram.h"
+#include <math.h>
 
 BotTelegram::BotTelegram(const char* wifiSsid, const char* wifiPass,
                        const char* fbHost, const char* fbApiKey,
@@ -127,9 +128,11 @@ String BotTelegram::fbGet(const String& path) {
 String BotTelegram::iconoSensor(const String& sid, const String& name) {
   String s = sid + " " + name;
   s.toLowerCase();
+  if (s.indexOf("sensacion") >= 0 || s.indexOf("termica") >= 0) return "♨️";
   if (s.indexOf("temp") >= 0) return "🌡️";
   if (s.indexOf("hum")  >= 0) return "💧";
-  if (s.indexOf("gas")  >= 0 || s.indexOf("aire") >= 0 || s.indexOf("co2") >= 0) return "🌬️";
+  if (s.indexOf("co2") >= 0 || s.indexOf("co") >= 0) return "⚠️";
+  if (s.indexOf("gas") >= 0 || s.indexOf("aire") >= 0) return "🏭";
   if (s.indexOf("pres") >= 0) return "🧭";
   return "📡";
 }
@@ -141,6 +144,13 @@ String BotTelegram::escaparHtml(const String& texto) {
   out.replace(">", "&gt;");
   out.replace("\"", "'");
   return out;
+}
+
+String BotTelegram::formatValor(float val) {
+  if (fabsf(val) > 0.0f && fabsf(val) < 1.0f) {
+    return String(val, 4);
+  }
+  return String(val, 2);
 }
 
 bool BotTelegram::tgSend(const String& texto) {
@@ -245,7 +255,7 @@ bool BotTelegram::leerSensores(String& mensajeOut) {
       float     val = rk.value()["value"] | 0.0f;
       long long ts  = rk.value()["ts"]    | (long long)0;
 
-      mensajeOut += "   ├ Lectura: <code>" + String(val, 2);
+      mensajeOut += "   ├ Lectura: <code>" + formatValor(val);
       if (unit.length()) mensajeOut += " " + unit;
       mensajeOut += "</code>\n";
       mensajeOut += "   └ 🕒 <code>" + formatTs(ts) + "</code>\n";
@@ -304,10 +314,10 @@ void BotTelegram::comprobarAlarmas() {
       if (ubicacion.length()) {
         msg += "📍 <b>Zona:</b> " + ubicacion + "\n";
       }
-      msg += "📌 <b>Valor actual:</b> <code>" + String(val, 2);
+      msg += "📌 <b>Valor actual:</b> <code>" + formatValor(val);
       if (unidad.length()) msg += " " + unidad;
       msg += "</code>\n";
-      msg += "🎯 <b>Umbral:</b> <code>" + String(_alarmas[a].umbral, 2);
+      msg += "🎯 <b>Umbral:</b> <code>" + formatValor(_alarmas[a].umbral);
       if (unidad.length()) msg += " " + unidad;
       msg += "</code> (" + tipoUmbral + ")\n";
       msg += "🕒 <b>Hora:</b> <code>" + formatTs(rk.value()["ts"] | (long long)0) + "</code>\n";

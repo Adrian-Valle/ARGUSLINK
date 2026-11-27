@@ -57,6 +57,7 @@ private:
   static String iconoSensor(const String& sid, const String& name);
   static String escaparHtml(const String& texto);
   static String formatTs(long long tsMs);
+  static String formatValor(float val);
 
   bool signIn();
   bool renovarToken();
